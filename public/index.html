@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕐 Проект "Текущее время"</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .time-result {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: left;
+            border-left: 4px solid #667eea;
+        }
+
+        .time-item {
+            margin-bottom: 10px;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .time-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .value {
+            color: #333;
+        }
+
+        .loading {
+            color: #667eea;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .error {
+            color: #e74c3c;
+            background: #ffeaea;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .footer {
+            margin-top: 30px;
+            color: #999;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🕐</h1>
+    <h1>Проект "Текущее время"</h1>
+    <p class="subtitle">Учебный проект для деплоя на Render.com</p>
+
+    <button class="btn" onclick="getCurrentTime()">
+        Получить текущее время
+    </button>
+
+    <div id="loading" class="loading" style="display: none;">
+        Загружаем время с сервера...
+    </div>
+
+    <div id="timeResult" class="time-result">
+        <!-- Здесь появится результат -->
+    </div>
+
+    <div id="error" class="error" style="display: none;">
+        <!-- Здесь появится ошибка -->
+    </div>
+
+    <div class="footer">
+        <p>Бэкенд: Express.js | Фронтенд: HTML/CSS/JS</p>
+        <p>Деплой: Render.com | Статус: <span id="status">❓</span></p>
+    </div>
+</div>
+
+<script>
+    async function getCurrentTime() {
+        const btn = document.querySelector('.btn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('timeResult');
+        const error = document.getElementById('error');
+
+        // Сбрасываем состояния
+        loading.style.display = 'block';
+        error.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Загружаем...';
+
+        try {
+            const response = await fetch('/api/time');
+
+            if (!response.ok) {
+                new Error(`Ошибка сервера: ${response.status}`);
+            }
+
+            const timeData = await response.json();
+
+            // Отображаем результат
+            result.innerHTML = `
+                    <div class="time-item">
+                        <span class="label">Время:</span>
+                        <span class="value">${timeData.time}</span>
+                    </div>
+                    <div class="time-item">
+                        <span class="label">Дата:</span>
+                        <span class="value">${timeData.date}</span>
+                    </div>
+                    <div class="time-item">
+                        <span class="label">Timestamp:</span>
+                        <span class="value">${timeData.timestamp}</span>
+                    </div>
+                    <div class="time-item">
+                        <span class="label">Unix время:</span>
+                        <span class="value">${timeData.unix}</span>
+                    </div>
+                    <div class="time-item">
+                        <span class="label">Часовой пояс:</span>
+                        <span class="value">${timeData.timezone}</span>
+                    </div>
+                `;
+
+            result.classList.add('active');
+
+        } catch (err) {
+            error.textContent = `Ошибка: ${err.message}`;
+            error.style.display = 'block';
+        } finally {
+            loading.style.display = 'none';
+            btn.disabled = false;
+            btn.textContent = 'Получить текущее время';
+        }
+    }
+
+    // Проверяем статус сервера при загрузке
+    async function checkServerStatus() {
+        try {
+            const response = await fetch('/health');
+            if (response.ok) {
+                document.getElementById('status').textContent = '✅ Активен';
+                document.getElementById('status').style.color = 'green';
+            }
+        } catch (err) {
+            document.getElementById('status').textContent = '❌ Ошибка';
+            document.getElementById('status').style.color = 'red';
+        }
+    }
+
+    // Запускаем проверку статуса
+    checkServerStatus();
+</script>
+</body>
+</html>
